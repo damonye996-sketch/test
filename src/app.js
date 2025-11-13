@@ -40,8 +40,10 @@ const geometry = new THREE.SphereGeometry(500, 60, 40);
 geometry.scale(-1, 1, 1);
 
 const textureLoader = new THREE.TextureLoader();
-let material = new THREE.MeshBasicMaterial({ map: textureLoader.load(stores.default.texture) });
-const sphere = new THREE.Mesh(geometry, material);
+textureLoader.setCrossOrigin('anonymous');
+
+const sphereMaterial = new THREE.MeshBasicMaterial();
+const sphere = new THREE.Mesh(geometry, sphereMaterial);
 scene.add(sphere);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -55,21 +57,74 @@ controls.enablePan = false;
 controls.target.set(0, 0, 0);
 
 let autoRotate = false;
+let activeStoreKey = 'default';
+let pendingStoreKey = null;
+const textureCache = new Map();
 
-function updateMaterial(key) {
-  const { texture, description } = stores[key];
-  storeDescription.textContent = description;
-  const newTexture = textureLoader.load(texture);
-  newTexture.colorSpace = THREE.SRGBColorSpace;
-  material.map.dispose();
-  material.dispose();
-  material = new THREE.MeshBasicMaterial({ map: newTexture });
-  sphere.material = material;
+function loadStoreTexture(key) {
+  if (textureCache.has(key)) {
+    return Promise.resolve(textureCache.get(key));
+  }
+
+  return new Promise((resolve, reject) => {
+    const store = stores[key];
+    if (!store) {
+      reject(new Error(`未知门店：${key}`));
+      return;
+    }
+
+    textureLoader.load(
+      store.texture,
+      (loadedTexture) => {
+        loadedTexture.colorSpace = THREE.SRGBColorSpace;
+        textureCache.set(key, loadedTexture);
+        resolve(loadedTexture);
+      },
+      undefined,
+      (error) => {
+        reject(error);
+      }
+    );
+  });
 }
 
-storeSelect.addEventListener('change', (event) => {
-  updateMaterial(event.target.value);
-});
+async function updateMaterial(key) {
+  if (!stores[key]) {
+    console.warn(`尝试切换到未配置的门店：${key}`);
+    return;
+  }
+
+  pendingStoreKey = key;
+  storeDescription.textContent = stores[key].description;
+  storeSelect.value = key;
+
+  try {
+    const texture = await loadStoreTexture(key);
+    if (pendingStoreKey !== key) {
+      return;
+    }
+
+    sphereMaterial.map = texture;
+    sphereMaterial.needsUpdate = true;
+    activeStoreKey = key;
+  } catch (error) {
+    console.error('加载门店全景失败：', error);
+    if (pendingStoreKey === key) {
+      storeDescription.textContent = '图片加载失败，请检查网络后重试。';
+    }
+  }
+}
+
+function handleStoreChange(event) {
+  const key = event.target.value;
+  if (key === activeStoreKey) {
+    return;
+  }
+  updateMaterial(key);
+}
+
+storeSelect.addEventListener('change', handleStoreChange);
+storeSelect.addEventListener('input', handleStoreChange);
 
 autoRotateBtn.addEventListener('click', () => {
   autoRotate = !autoRotate;
