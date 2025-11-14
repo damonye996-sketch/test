@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>门店全景浏览体验</title>
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <header class="app-header">
+      <h1>服装门店全景浏览</h1>
+      <p>使用拖拽、滚轮缩放探索不同门店的全景视角。</p>
+    </header>
+
+    <main class="app-main">
+      <section class="toolbar">
+        <label for="storeSelect">选择门店：</label>
+        <select id="storeSelect" aria-label="门店图片选择">
+          <option value="default">旗舰店 · 中庭</option>
+          <option value="loft">都市体验店 · Loft 区</option>
+          <option value="boho">波西米亚主题店</option>
+        </select>
+        <button id="autoRotateBtn" type="button">开启自动旋转</button>
+      </section>
+
+      <section class="viewer" aria-label="全景浏览">
+        <div id="sceneContainer" class="scene-container" role="presentation"></div>
+        <div class="hint">
+          鼠标拖动环视 · 滚轮缩放 · 双击回正视角
+        </div>
+      </section>
+
+      <section class="info-panel">
+        <h2>门店概览</h2>
+        <p id="storeDescription">
+          旗舰店以明亮的中庭空间为核心，大面积落地窗与镜面墙体让光影在店内自由流动。
+        </p>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <small>基于 three.js 构建 · 示例图片来自 Unsplash</small>
+    </footer>
+
+    <script type="module" src="src/app.js"></script>
+  </body>
+</html>
